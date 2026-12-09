@@ -50,7 +50,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: fastlane/screenshots
+          path: |
+            fastlane/screenshots
+            fastlane/screenshots_duo
 
   upload:
     needs: screenshots
@@ -69,7 +71,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: screenshots
-          path: fastlane/screenshots
+          path: fastlane
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'

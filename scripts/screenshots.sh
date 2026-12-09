@@ -5,9 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 OUT=fastlane/screenshots
+# iPhone Duo is not known to fastlane deliver yet; fastlane/asc_setup.rb uploads these.
+DUO_OUT=fastlane/screenshots_duo
 DERIVED=build/screens
-rm -rf "$OUT"
-mkdir -p "$OUT"
+rm -rf "$OUT" "$DUO_OUT"
+mkdir -p "$OUT" "$DUO_OUT"
 
 xcodebuild build \
   -project FamilyTree.xcodeproj \
@@ -43,6 +45,8 @@ print(best[2]); print(best[1], file=sys.stderr)' "$1"
 # 6.9" iPhone (1320x2868) and 13" iPad (2064x2752) are the sizes App Store Connect requires.
 IPHONE=$(pick '^iPhone \d+ Pro Max$')
 IPAD=$(pick '^iPad Pro 13')
+# iPhone Duo, outer display (1398x2034). Optional: skipped if the runtime has no Duo.
+DUO=$(pick '^iPhone Duo' || true)
 
 # screen name | launch arguments
 SCREENS=(
@@ -59,7 +63,25 @@ LANGS=(
   "en-US|en|en_US"
 )
 
-for entry in "iphone|$IPHONE" "ipad|$IPAD"; do
+# Prints the id of the simulator display that is the given number of pixels wide.
+display_with_width() {
+  xcrun simctl io "$1" enumerate 2>/dev/null | python3 -c '
+import re,sys
+width=sys.argv[1]
+text=sys.stdin.read()
+print(text, file=sys.stderr)
+blocks=re.split(r"\n(?=\S)", text)
+for block in blocks:
+    if re.search(r"\b" + width + r"\b", block):
+        m=re.search(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}", block)
+        if m: print(m.group(0)); break
+' "$2"
+}
+
+DEVICES=("iphone|$IPHONE" "ipad|$IPAD")
+if [ -n "$DUO" ]; then DEVICES+=("duo|$DUO"); else echo "::warning::No iPhone Duo simulator, skipping Duo screenshots"; fi
+
+for entry in "${DEVICES[@]}"; do
   kind=${entry%%|*}; udid=${entry#*|}
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b
@@ -67,9 +89,16 @@ for entry in "iphone|$IPHONE" "ipad|$IPAD"; do
   xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
   xcrun simctl install "$udid" "$APP"
+  base=$OUT
+  display_args=()
+  if [ "$kind" = duo ]; then
+    base=$DUO_OUT
+    outer=$(display_with_width "$udid" 1398 || true)
+    [ -n "$outer" ] && display_args=(--display="$outer")
+  fi
   for lang in "${LANGS[@]}"; do
     IFS='|' read -r store_locale apple_lang apple_locale <<<"$lang"
-    mkdir -p "$OUT/$store_locale"
+    mkdir -p "$base/$store_locale"
     n=1
     for screen in "${SCREENS[@]}"; do
       name=${screen%%|*}; args=${screen#*|}
@@ -78,11 +107,28 @@ for entry in "iphone|$IPHONE" "ipad|$IPAD"; do
       xcrun simctl launch "$udid" "$BUNDLE_ID" -demo YES $args \
         -AppleLanguages "($apple_lang)" -AppleLocale "$apple_locale" >/dev/null
       sleep 7
-      file="$OUT/$store_locale/${kind}-0${n}-${name}.png"
-      xcrun simctl io "$udid" screenshot --type=png "$file" >/dev/null
+      file="$base/$store_locale/${kind}-0${n}-${name}.png"
+      xcrun simctl io "$udid" screenshot --type=png ${display_args[@]+"${display_args[@]}"} "$file" >/dev/null
       echo "Saved $file"
       n=$((n + 1))
     done
   done
   xcrun simctl shutdown "$udid" || true
+done
+
+# Check sizes so a wrong capture fails here and not in App Store Connect.
+for f in "$OUT"/*/*.png "$DUO_OUT"/*/*.png; do
+  [ -e "$f" ] || continue
+  w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
+  h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
+  echo "$f ${w}x${h}"
+  case "${w}x${h}" in
+    1320x2868|1290x2796|2064x2752|2048x2732|1398x2034|2007x2853) ;;
+    *)
+      if [[ "$f" == "$DUO_OUT"/* ]]; then
+        echo "::warning::Unexpected iPhone Duo size ${w}x${h}, dropping Duo screenshots"; rm -rf "$DUO_OUT"; mkdir -p "$DUO_OUT"
+      else
+        echo "::error::Unexpected screenshot size ${w}x${h} for $f"; exit 1
+      fi ;;
+  esac
 done
