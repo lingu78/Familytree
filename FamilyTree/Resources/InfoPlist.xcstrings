@@ -1,6 +1,5 @@
 {
   "sourceLanguage": "sv",
-  "version": "1.0",
   "strings": {
     "CFBundleDisplayName": {
       "extractionState": "manual",
@@ -48,5 +47,6 @@
         }
       }
     }
-  }
+  },
+  "version": "1.0"
 }
