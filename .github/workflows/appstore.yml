@@ -34,7 +34,7 @@ concurrency:
 jobs:
   screenshots:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'MKSMHVZ5AM' }}
       APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.familytree' }}
