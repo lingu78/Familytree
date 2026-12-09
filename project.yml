@@ -1,6 +1,6 @@
 name: FamilyTree
 options:
-  bundleIdPrefix: com.lingu78
+  bundleIdPrefix: se.linusdolk
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: sv

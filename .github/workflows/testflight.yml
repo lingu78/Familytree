@@ -17,13 +17,13 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'com.lingu78.familytree' }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'MKSMHVZ5AM' }}
+      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.familytree' }}
     steps:
       - name: Check that Apple secrets exist
         id: secrets
         run: |
-          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8_BASE64" ] || [ -z "$APPLE_TEAM_ID" ]; then
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8_BASE64" ]; then
             echo "::notice::Apple secrets are not set yet, skipping TestFlight upload. See docs/APPLE_SETUP.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
