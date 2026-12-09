@@ -1,0 +1,2 @@
+app_identifier(ENV.fetch("APP_BUNDLE_ID", "com.lingu78.familytree"))
+team_id(ENV["APPLE_TEAM_ID"])

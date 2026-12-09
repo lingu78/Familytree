@@ -1,0 +1,54 @@
+require "base64"
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Build a signed release and upload it to TestFlight"
+  lane :beta do
+    setup_ci
+
+    key_id = ENV.fetch("ASC_KEY_ID")
+    issuer_id = ENV.fetch("ASC_ISSUER_ID")
+    key_b64 = ENV.fetch("ASC_KEY_P8_BASE64")
+    bundle_id = ENV.fetch("APP_BUNDLE_ID")
+
+    api_key = app_store_connect_api_key(
+      key_id: key_id,
+      issuer_id: issuer_id,
+      key_content: key_b64,
+      is_key_content_base64: true
+    )
+
+    # xcodebuild needs the key as a file for cloud-managed signing.
+    key_path = File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "AuthKey_#{key_id}.p8")
+    File.write(key_path, Base64.decode64(key_b64))
+    auth_args = "-allowProvisioningUpdates " \
+                "-authenticationKeyPath #{key_path} " \
+                "-authenticationKeyID #{key_id} " \
+                "-authenticationKeyIssuerID #{issuer_id}"
+
+    build_number = latest_testflight_build_number(
+      api_key: api_key,
+      app_identifier: bundle_id,
+      initial_build_number: 0
+    ) + 1
+
+    build_app(
+      project: "FamilyTree.xcodeproj",
+      scheme: "FamilyTree",
+      configuration: "Release",
+      export_method: "app-store",
+      xcargs: "#{auth_args} CURRENT_PROJECT_VERSION=#{build_number}",
+      export_xcargs: auth_args,
+      export_options: {
+        signingStyle: "automatic",
+        teamID: ENV.fetch("APPLE_TEAM_ID")
+      }
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true
+    )
+  end
+end
