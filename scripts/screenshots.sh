@@ -69,7 +69,7 @@ LANGS=(
 
 # Prints the id of the simulator display that is the given number of pixels wide.
 display_with_width() {
-  limit 30 xcrun simctl io "$1" enumerate 2>/dev/null | python3 -c '
+  limit 120 xcrun simctl io "$1" enumerate 2>/dev/null | python3 -c '
 import re,sys
 width=sys.argv[1]
 text=sys.stdin.read()
@@ -89,10 +89,10 @@ shoot_device() {
   local kind=$1 udid=$2
   log "Booting $kind ($udid)"
   limit 600 xcrun simctl bootstatus "$udid" -b || return 1
-  limit 30 xcrun simctl ui "$udid" appearance light || true
-  limit 30 xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+  limit 120 xcrun simctl ui "$udid" appearance light || true
+  limit 120 xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
-  limit 120 xcrun simctl install "$udid" "$APP" || return 1
+  limit 900 xcrun simctl install "$udid" "$APP" || return 1
   base=$OUT
   display_args=()
   if [ "$kind" = duo ]; then
@@ -106,13 +106,13 @@ shoot_device() {
     n=1
     for screen in "${SCREENS[@]}"; do
       name=${screen%%|*}; args=${screen#*|}
-      limit 30 xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
+      limit 120 xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
       # shellcheck disable=SC2086
-      limit 60 xcrun simctl launch "$udid" "$BUNDLE_ID" -demo YES $args \
+      limit 300 xcrun simctl launch "$udid" "$BUNDLE_ID" -demo YES $args \
         -AppleLanguages "($apple_lang)" -AppleLocale "$apple_locale" >/dev/null || return 1
       sleep 7
       file="$base/$store_locale/${kind}-0${n}-${name}.png"
-      limit 60 xcrun simctl io "$udid" screenshot --type=png ${display_args[@]+"${display_args[@]}"} "$file" >/dev/null || return 1
+      limit 180 xcrun simctl io "$udid" screenshot --type=png ${display_args[@]+"${display_args[@]}"} "$file" >/dev/null || return 1
       log "Saved $file"
       n=$((n + 1))
     done
