@@ -52,6 +52,7 @@ struct RootView: View {
                         .tabItem { Label("Jag", systemImage: "person.crop.circle") }
                         .tag(AppTab.me)
                 }
+                .minimizingTabBar()
             }
         }
         .overlay(alignment: .top) {

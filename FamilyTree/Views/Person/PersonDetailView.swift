@@ -76,14 +76,14 @@ struct PersonDetailView: View {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left").font(.system(size: 18, weight: .bold))
                         .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .glassCircle(tint: .white.opacity(0.08), fallback: .white.opacity(0.16))
                 }
                 .accessibilityLabel(Text("Tillbaka"))
                 Spacer()
                 Button { editing = true } label: {
                     Image(systemName: "pencil").font(.system(size: 18, weight: .bold))
                         .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .glassCircle(tint: .white.opacity(0.08), fallback: .white.opacity(0.16))
                 }
                 .accessibilityLabel(Text("Redigera"))
             }
@@ -315,15 +315,13 @@ struct PersonDetailView: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 54, height: 54)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                    .glassCircle()
             }
             .accessibilityLabel(Text("Lägg till bild"))
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background(Theme.cream.opacity(0.96))
     }
 }
 

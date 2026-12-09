@@ -56,13 +56,15 @@ struct TreeCanvas: View {
                         .onEnded { _ in gestureStart = nil }
                 )
                 .overlay(alignment: .bottomLeading) {
-                    VStack(spacing: 8) {
+                    GlassGroup(spacing: 8) {
+                        VStack(spacing: 8) {
                         zoomButton("plus", label: "Zooma in") { scale = Self.clamp(scale + 0.2) }
                         zoomButton("minus", label: "Zooma ut") { scale = Self.clamp(scale - 0.2) }
                         zoomButton("scope", label: "Visa mig") {
                             if let me = graph.me {
                                 withAnimation { proxy.scrollTo(me.id, anchor: .center) }
                             }
+                        }
                         }
                     }
                     .padding(14)
@@ -142,8 +144,7 @@ struct TreeCanvas: View {
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                .glassCircle()
         }
         .accessibilityLabel(Text(label))
     }

@@ -59,7 +59,7 @@ struct LevelChip: View {
         .padding(.leading, 6)
         .padding(.trailing, 12)
         .padding(.vertical, 6)
-        .background(Theme.ink, in: Capsule())
+        .glassCapsule(tint: Theme.ink.opacity(0.85), fallback: Theme.ink)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Nivå \(level.number), \(xp) XP"))
     }
@@ -101,7 +101,7 @@ struct ToastView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Theme.ink, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .glassRounded(20, tint: Theme.ink.opacity(0.82), fallback: Theme.ink)
         .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
         .padding(.horizontal, 20)
         .accessibilityElement(children: .combine)
