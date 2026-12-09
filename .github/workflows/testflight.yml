@@ -14,7 +14,7 @@ jobs:
     # Apple requires the newest SDK for uploads. If a newer Xcode only ships
     # on a newer image, bump this label (see actions/runner-images).
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

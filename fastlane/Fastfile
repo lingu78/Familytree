@@ -1,5 +1,6 @@
 require "base64"
 require "fileutils"
+require_relative "asc_setup"
 
 default_platform(:ios)
 
@@ -92,8 +93,17 @@ platform :ios do
     upload_to_testflight(
       api_key: api_key,
       ipa: ipa,
-      skip_waiting_for_build_processing: true
+      skip_waiting_for_build_processing: false,
+      distribute_external: false
     )
+
+    # Put the new build on the App Store version so it is ready for review.
+    begin
+      AscSetup.new(token: Spaceship::ConnectAPI.token.text, bundle_id: bundle_id,
+                   version: project_marketing_version).run(build_only: true)
+    rescue StandardError => e
+      UI.important("Could not attach the build to the App Store version: #{e.message}")
+    end
   end
 
   desc "Upload App Store texts and screenshots. Never submits for review."
@@ -104,11 +114,11 @@ platform :ios do
       issuer_id: issuer_id,
       key_content: key_content
     )
-    root = File.expand_path("..", __dir__)
+    root = repo_root
     deliver(
       api_key: api_key,
       app_identifier: ENV.fetch("APP_BUNDLE_ID"),
-      app_version: get_version_number_from_project_yml(root),
+      app_version: project_marketing_version,
       metadata_path: File.join(root, "fastlane/metadata"),
       screenshots_path: File.join(root, "fastlane/screenshots"),
       skip_binary_upload: true,
@@ -119,9 +129,25 @@ platform :ios do
       run_precheck_before_submit: false,
       force: true
     )
+
+    contact = nil
+    if ENV["REVIEW_CONTACT_EMAIL"].to_s.strip != ""
+      contact = {
+        first_name: ENV.fetch("REVIEW_CONTACT_FIRST_NAME", "Linus"),
+        last_name: ENV.fetch("REVIEW_CONTACT_LAST_NAME", "Dolk"),
+        email: ENV.fetch("REVIEW_CONTACT_EMAIL").strip,
+        phone: ENV.fetch("REVIEW_CONTACT_PHONE", "").strip
+      }
+    end
+    AscSetup.new(token: Spaceship::ConnectAPI.token.text, bundle_id: ENV.fetch("APP_BUNDLE_ID"),
+                 version: project_marketing_version).run(review_contact: contact)
   end
 end
 
-def get_version_number_from_project_yml(root)
-  File.read(File.join(root, "project.yml"))[/MARKETING_VERSION:\s*"([^"]+)"/, 1]
+def repo_root
+  ENV["GITHUB_WORKSPACE"] || [Dir.pwd, File.expand_path("..", Dir.pwd)].find { |d| File.exist?(File.join(d, "project.yml")) }
+end
+
+def project_marketing_version
+  File.read(File.join(repo_root, "project.yml"))[/MARKETING_VERSION:\s*"([^"]+)"/, 1]
 end

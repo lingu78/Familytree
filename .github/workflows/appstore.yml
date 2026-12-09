@@ -1,8 +1,9 @@
 name: App Store
 
 # Screenshots are taken on every pull request that touches them, so they can be
-# reviewed as an artifact. Uploading texts and screenshots to App Store Connect
-# only happens when run by hand from main. Nothing is ever submitted for review.
+# reviewed as an artifact. On main (push or run by hand) the texts, screenshots,
+# price, age rating and review contact are uploaded to App Store Connect.
+# Nothing is ever submitted for review.
 on:
   workflow_dispatch:
     inputs:
@@ -10,11 +11,20 @@ on:
         description: Upload texts and screenshots to App Store Connect
         type: boolean
         default: true
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/screenshots.sh'
+      - 'FamilyTree/App/DemoMode.swift'
+      - 'fastlane/metadata/**'
+      - 'fastlane/asc_setup.rb'
+      - '.github/workflows/appstore.yml'
   pull_request:
     paths:
       - 'scripts/screenshots.sh'
       - 'FamilyTree/App/DemoMode.swift'
       - 'fastlane/metadata/**'
+      - 'fastlane/asc_setup.rb'
       - '.github/workflows/appstore.yml'
 
 concurrency:
@@ -44,13 +54,16 @@ jobs:
 
   upload:
     needs: screenshots
-    if: github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)
     runs-on: ubuntu-latest
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
       APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.familytree' }}
+      # Optional. Shown only to Apple's reviewers; kept out of the public repo.
+      REVIEW_CONTACT_EMAIL: ${{ secrets.REVIEW_CONTACT_EMAIL }}
+      REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
