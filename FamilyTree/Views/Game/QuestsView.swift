@@ -126,7 +126,7 @@ struct QuestsView: View {
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 12)
                         .frame(height: 36)
-                        .background(Theme.sun, in: Capsule())
+                        .glassCapsule(tint: Theme.sun, fallback: Theme.sun)
                 }
                 .accessibilityLabel(Text("Hämta belöning"))
             } else if claimed {

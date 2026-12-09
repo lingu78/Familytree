@@ -39,8 +39,8 @@ struct TreeScreen: View {
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 20)
                         .frame(height: 52)
-                        .background(Theme.coral, in: Capsule())
-                        .shadow(color: Theme.coral.opacity(0.45), radius: 12, y: 6)
+                        .glassCapsule(tint: Theme.coral, fallback: Theme.coral)
+                        .shadow(color: Theme.coral.opacity(0.35), radius: 12, y: 6)
                 }
                 .padding(20)
             }
@@ -98,7 +98,7 @@ struct TreeScreen: View {
                 Image(systemName: "trophy.fill")
                     .font(.system(size: 20, weight: .semibold))
                     .frame(width: 48, height: 48)
-                    .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .glassRounded(14, tint: .white.opacity(0.08), interactive: true, fallback: .white.opacity(0.16))
             }
             .accessibilityLabel(Text("Visa uppdrag"))
         }

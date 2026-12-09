@@ -34,7 +34,7 @@ struct AddRelativeFlow: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 44, height: 44)
-                        .card()
+                        .glassCircle()
                 }
                 .accessibilityLabel(step == 0 ? Text("Stäng") : Text("Tillbaka"))
                 HStack(spacing: 6) {
