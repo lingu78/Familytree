@@ -4,7 +4,7 @@ import UIKit
 
 @main
 struct FamilyTreeApp: App {
-    @State private var player = PlayerStore()
+    @State private var player = DemoMode.isActive ? PlayerStore(defaults: DemoMode.demoDefaults) : PlayerStore()
 
     var body: some Scene {
         WindowGroup {
@@ -13,7 +13,7 @@ struct FamilyTreeApp: App {
                 .tint(Theme.forest)
                 .preferredColorScheme(.light)
         }
-        .modelContainer(for: [Person.self, Memory.self])
+        .modelContainer(for: [Person.self, Memory.self], inMemory: DemoMode.isActive)
     }
 }
 
@@ -25,7 +25,8 @@ struct RootView: View {
     @Query(sort: \Person.createdAt) private var people: [Person]
     @Environment(PlayerStore.self) private var player
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: AppTab = .tree
+    @Environment(\.modelContext) private var context
+    @State private var tab: AppTab = DemoMode.isActive ? DemoMode.startTab : .tree
 
     var body: some View {
         let graph = FamilyGraph(people: people)
@@ -68,7 +69,7 @@ struct RootView: View {
             }
         }
         .onChange(of: xp) { oldValue, newValue in
-            guard newValue > oldValue, graph.me != nil else { return }
+            guard newValue > oldValue, graph.me != nil, !DemoMode.isActive else { return }
             let oldLevel = Level.forXP(oldValue)
             let newLevel = Level.forXP(newValue)
             if newLevel.number > oldLevel.number {
@@ -76,6 +77,9 @@ struct RootView: View {
             } else {
                 player.show("+\(newValue - oldValue) XP", String(localized: "Snyggt jobbat!"))
             }
+        }
+        .task {
+            if DemoMode.isActive && people.isEmpty { DemoMode.seed(in: context) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { player.registerVisit() }

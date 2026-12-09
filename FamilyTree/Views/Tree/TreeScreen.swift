@@ -49,6 +49,12 @@ struct TreeScreen: View {
                 PersonDetailView(person: person)
             }
         }
+        .task {
+            if let role = DemoMode.openPersonRole, path.isEmpty,
+               let person = DemoMode.person(forRole: role, in: people) {
+                path.append(person)
+            }
+        }
         .sheet(isPresented: $showAdd) {
             AddRelativeFlow(anchor: nil)
         }

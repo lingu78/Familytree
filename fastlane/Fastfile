@@ -3,23 +3,29 @@ require "fileutils"
 
 default_platform(:ios)
 
+# Reads the App Store Connect API key from the environment.
+def asc_key
+  key_id = ENV.fetch("ASC_KEY_ID").strip
+  issuer_id = ENV.fetch("ASC_ISSUER_ID").strip
+  key_secret = ENV.fetch("ASC_KEY_P8_BASE64").strip
+  # Accept either the raw .p8 text or its base64 encoding.
+  key_content =
+    if key_secret.include?("BEGIN PRIVATE KEY")
+      key_secret
+    else
+      Base64.decode64(key_secret)
+    end
+  key_content = key_content.gsub("\r\n", "\n").strip + "\n"
+  UI.user_error!("ASC_KEY_P8_BASE64 does not look like an App Store Connect .p8 key") unless key_content.include?("BEGIN PRIVATE KEY")
+  [key_id, issuer_id, key_content]
+end
+
 platform :ios do
   desc "Build a signed release and upload it to TestFlight"
   lane :beta do
     setup_ci
 
-    key_id = ENV.fetch("ASC_KEY_ID").strip
-    issuer_id = ENV.fetch("ASC_ISSUER_ID").strip
-    key_secret = ENV.fetch("ASC_KEY_P8_BASE64").strip
-    # Accept either the raw .p8 text or its base64 encoding.
-    key_content =
-      if key_secret.include?("BEGIN PRIVATE KEY")
-        key_secret
-      else
-        Base64.decode64(key_secret)
-      end
-    key_content = key_content.gsub("\r\n", "\n").strip + "\n"
-    UI.user_error!("ASC_KEY_P8_BASE64 does not look like an App Store Connect .p8 key") unless key_content.include?("BEGIN PRIVATE KEY")
+    key_id, issuer_id, key_content = asc_key
     bundle_id = ENV.fetch("APP_BUNDLE_ID")
 
     api_key = app_store_connect_api_key(
@@ -89,4 +95,33 @@ platform :ios do
       skip_waiting_for_build_processing: true
     )
   end
+
+  desc "Upload App Store texts and screenshots. Never submits for review."
+  lane :store_listing do
+    key_id, issuer_id, key_content = asc_key
+    api_key = app_store_connect_api_key(
+      key_id: key_id,
+      issuer_id: issuer_id,
+      key_content: key_content
+    )
+    root = File.expand_path("..", __dir__)
+    deliver(
+      api_key: api_key,
+      app_identifier: ENV.fetch("APP_BUNDLE_ID"),
+      app_version: get_version_number_from_project_yml(root),
+      metadata_path: File.join(root, "fastlane/metadata"),
+      screenshots_path: File.join(root, "fastlane/screenshots"),
+      skip_binary_upload: true,
+      skip_app_version_update: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end
+
+def get_version_number_from_project_yml(root)
+  File.read(File.join(root, "project.yml"))[/MARKETING_VERSION:\s*"([^"]+)"/, 1]
 end

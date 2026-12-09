@@ -1,0 +1,3 @@
+Släktträd is a family tree app for ages 10-17. No account or login is needed. All data is stored locally on the device with SwiftData; the app makes no network requests and has no ads, analytics or in-app purchases.
+
+To try it: enter a first name on the welcome screen, then tap "Lägg till" / "Add" to add relatives. The app is localized in Swedish, Norwegian Bokmål and English and follows the device language.
