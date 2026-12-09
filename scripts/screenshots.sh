@@ -22,6 +22,10 @@ APP=$(find "$DERIVED/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name "*.
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
 echo "Built $APP ($BUNDLE_ID)"
 
+# Runs a command with a time limit in seconds (macOS has no `timeout`).
+limit() { local secs=$1; shift; perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; }
+log() { echo "[$(date +%H:%M:%S)] $*"; }
+
 # Picks the newest simulator whose name matches a pattern.
 pick() {
   xcrun simctl list devices available -j | python3 -c '
@@ -65,7 +69,7 @@ LANGS=(
 
 # Prints the id of the simulator display that is the given number of pixels wide.
 display_with_width() {
-  xcrun simctl io "$1" enumerate 2>/dev/null | python3 -c '
+  limit 30 xcrun simctl io "$1" enumerate 2>/dev/null | python3 -c '
 import re,sys
 width=sys.argv[1]
 text=sys.stdin.read()
@@ -81,14 +85,14 @@ for block in blocks:
 DEVICES=("iphone|$IPHONE" "ipad|$IPAD")
 if [ -n "$DUO" ]; then DEVICES+=("duo|$DUO"); else echo "::warning::No iPhone Duo simulator, skipping Duo screenshots"; fi
 
-for entry in "${DEVICES[@]}"; do
-  kind=${entry%%|*}; udid=${entry#*|}
-  xcrun simctl boot "$udid" 2>/dev/null || true
-  xcrun simctl bootstatus "$udid" -b
-  xcrun simctl ui "$udid" appearance light || true
-  xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+shoot_device() {
+  local kind=$1 udid=$2
+  log "Booting $kind ($udid)"
+  limit 600 xcrun simctl bootstatus "$udid" -b || return 1
+  limit 30 xcrun simctl ui "$udid" appearance light || true
+  limit 30 xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
-  xcrun simctl install "$udid" "$APP"
+  limit 120 xcrun simctl install "$udid" "$APP" || return 1
   base=$OUT
   display_args=()
   if [ "$kind" = duo ]; then
@@ -102,18 +106,30 @@ for entry in "${DEVICES[@]}"; do
     n=1
     for screen in "${SCREENS[@]}"; do
       name=${screen%%|*}; args=${screen#*|}
-      xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
+      limit 30 xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
       # shellcheck disable=SC2086
-      xcrun simctl launch "$udid" "$BUNDLE_ID" -demo YES $args \
-        -AppleLanguages "($apple_lang)" -AppleLocale "$apple_locale" >/dev/null
+      limit 60 xcrun simctl launch "$udid" "$BUNDLE_ID" -demo YES $args \
+        -AppleLanguages "($apple_lang)" -AppleLocale "$apple_locale" >/dev/null || return 1
       sleep 7
       file="$base/$store_locale/${kind}-0${n}-${name}.png"
-      xcrun simctl io "$udid" screenshot --type=png ${display_args[@]+"${display_args[@]}"} "$file" >/dev/null
-      echo "Saved $file"
+      limit 60 xcrun simctl io "$udid" screenshot --type=png ${display_args[@]+"${display_args[@]}"} "$file" >/dev/null || return 1
+      log "Saved $file"
       n=$((n + 1))
     done
   done
-  xcrun simctl shutdown "$udid" || true
+  limit 60 xcrun simctl shutdown "$udid" || true
+}
+
+for entry in "${DEVICES[@]}"; do
+  kind=${entry%%|*}; udid=${entry#*|}
+  if ! shoot_device "$kind" "$udid"; then
+    if [ "$kind" = duo ]; then
+      echo "::warning::iPhone Duo screenshots failed, skipping them"; rm -rf "$DUO_OUT"; mkdir -p "$DUO_OUT"
+      limit 60 xcrun simctl shutdown "$udid" || true
+    else
+      echo "::error::Screenshots failed on $kind"; exit 1
+    fi
+  fi
 done
 
 # Check sizes so a wrong capture fails here and not in App Store Connect.
