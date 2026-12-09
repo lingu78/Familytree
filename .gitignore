@@ -13,3 +13,5 @@ fastlane/test_output
 vendor/bundle
 .bundle
 *.p8
+fastlane/screenshots
+fastlane/screenshots_duo

@@ -1,0 +1,80 @@
+name: App Store
+
+# Screenshots are taken on every pull request that touches them, so they can be
+# reviewed as an artifact. On main (push or run by hand) the texts, screenshots,
+# price, age rating and review contact are uploaded to App Store Connect.
+# Nothing is ever submitted for review.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload texts and screenshots to App Store Connect
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/screenshots.sh'
+      - 'FamilyTree/App/DemoMode.swift'
+      - 'fastlane/metadata/**'
+      - 'fastlane/asc_setup.rb'
+      - '.github/workflows/appstore.yml'
+  pull_request:
+    paths:
+      - 'scripts/screenshots.sh'
+      - 'FamilyTree/App/DemoMode.swift'
+      - 'fastlane/metadata/**'
+      - 'fastlane/asc_setup.rb'
+      - '.github/workflows/appstore.yml'
+
+concurrency:
+  group: appstore-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'MKSMHVZ5AM' }}
+      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.familytree' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Generate Xcode project
+        run: ./scripts/generate-project.sh
+      - name: Take screenshots
+        run: ./scripts/screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            fastlane/screenshots
+            fastlane/screenshots_duo
+
+  upload:
+    needs: screenshots
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.familytree' }}
+      # Optional. Shown only to Apple's reviewers; kept out of the public repo.
+      REVIEW_CONTACT_EMAIL: ${{ secrets.REVIEW_CONTACT_EMAIL }}
+      REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: fastlane
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Upload texts and screenshots (no review submission)
+        run: bundle exec fastlane ios store_listing
