@@ -3,8 +3,7 @@ name: TestFlight
 on:
   workflow_dispatch:
   push:
-    # TODO: remove setup/** once the first TestFlight upload works
-    branches: [main, 'setup/**']
+    branches: [main]
 
 concurrency:
   group: testflight
@@ -12,6 +11,8 @@ concurrency:
 
 jobs:
   upload:
+    # Apple requires the newest SDK for uploads. If a newer Xcode only ships
+    # on a newer image (e.g. macos-27), bump this line.
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -32,11 +33,19 @@ jobs:
           fi
       - uses: actions/checkout@v4
         if: steps.secrets.outputs.ready == 'true'
+      - name: Use the newest stable Xcode on the runner
+        if: steps.secrets.outputs.ready == 'true'
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - uses: ruby/setup-ruby@v1
         if: steps.secrets.outputs.ready == 'true'
         with:
           ruby-version: '3.3'
           bundler-cache: true
+      - name: Show Xcode version
+        if: steps.secrets.outputs.ready == 'true'
+        run: xcodebuild -version
       - name: Generate Xcode project
         if: steps.secrets.outputs.ready == 'true'
         run: ./scripts/generate-project.sh
