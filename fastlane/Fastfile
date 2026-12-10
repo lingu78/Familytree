@@ -115,7 +115,7 @@ platform :ios do
       key_content: key_content
     )
     root = repo_root
-    deliver(
+    common = {
       api_key: api_key,
       app_identifier: ENV.fetch("APP_BUNDLE_ID"),
       app_version: project_marketing_version,
@@ -123,12 +123,20 @@ platform :ios do
       screenshots_path: File.join(root, "fastlane/screenshots"),
       skip_binary_upload: true,
       skip_app_version_update: false,
-      overwrite_screenshots: true,
       submit_for_review: false,
       automatic_release: false,
       run_precheck_before_submit: false,
       force: true
-    )
+    }
+    # Texts first, so they are saved even when screenshots are locked.
+    deliver(**common, skip_screenshots: true)
+    # Screenshots can't be replaced while a submission holds them (for example
+    # while Apple is waiting for a reply). Then keep the ones already there.
+    begin
+      deliver(**common, skip_metadata: true, overwrite_screenshots: true)
+    rescue StandardError => e
+      UI.important("Screenshots not updated (probably locked by an open review submission): #{e.message}")
+    end
 
     contact = nil
     if ENV["REVIEW_CONTACT_EMAIL"].to_s.strip != ""

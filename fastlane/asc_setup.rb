@@ -45,12 +45,16 @@ class AscSetup
 
   private
 
+  # Media steps only warn: Apple locks screenshots, previews and placements
+  # while a review submission holds them.
+  OPTIONAL_STEPS = ["iPhone Duo screenshots", "app previews", "header and search images"].freeze
+
   def step(name)
     puts "== #{name}"
     yield
   rescue StandardError => e
     puts "!! #{name}: #{e.message}"
-    @failures << name
+    @failures << name unless OPTIONAL_STEPS.include?(name)
   end
 
   def content_rights
