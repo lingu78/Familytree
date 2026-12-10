@@ -55,6 +55,12 @@ struct TreeScreen: View {
                 path.append(person)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .demoOpenPerson)) { _ in
+            if let person = DemoMode.person(forRole: "grandmother", in: people) { path.append(person) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .demoClosePerson)) { _ in
+            path = NavigationPath()
+        }
         .sheet(isPresented: $showAdd) {
             AddRelativeFlow(anchor: nil)
         }

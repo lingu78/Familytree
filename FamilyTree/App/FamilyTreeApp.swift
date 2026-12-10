@@ -80,6 +80,9 @@ struct RootView: View {
         }
         .task {
             if DemoMode.isActive && people.isEmpty { DemoMode.seed(in: context) }
+            if DemoMode.tour {
+                await DemoMode.runTour { next in withAnimation(.easeInOut(duration: 0.35)) { tab = next } }
+            }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { player.registerVisit() }
