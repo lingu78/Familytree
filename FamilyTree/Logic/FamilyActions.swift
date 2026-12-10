@@ -146,8 +146,18 @@ enum FamilyActions {
         }
     }
 
+    /// Deletes every person and memory. Objects are deleted one by one, because a
+    /// batch delete fails on the parent/child relationship and @Query does not
+    /// see batch deletes.
     static func deleteEverything(in context: ModelContext) {
-        try? context.delete(model: Memory.self)
-        try? context.delete(model: Person.self)
+        let memories = (try? context.fetch(FetchDescriptor<Memory>())) ?? []
+        for memory in memories { context.delete(memory) }
+        let people = (try? context.fetch(FetchDescriptor<Person>())) ?? []
+        for person in people {
+            person.parents = []
+            person.children = []
+        }
+        for person in people { context.delete(person) }
+        try? context.save()
     }
 }

@@ -56,6 +56,21 @@ final class FamilyGraphTests: XCTestCase {
         return ModelContext(container)
     }
 
+    func testDeleteEverythingRemovesAllPeopleAndMemories() throws {
+        let context = try makeContext()
+        let me = FamilyActions.createMe(firstName: "Ella", lastName: "Lind", gender: .female, birthYear: 2013, in: context)
+        let mum = FamilyActions.add(.parent, to: me, firstName: "Anna", lastName: "Lind", gender: .female, birthYear: 1980, in: context)
+        let memory = Memory(question: "Q", text: "A")
+        context.insert(memory)
+        memory.person = mum
+        try context.save()
+
+        FamilyActions.deleteEverything(in: context)
+
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Person>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Memory>()), 0)
+    }
+
     func testCreateMeAddsSixEmptySlots() throws {
         let context = try makeContext()
         let me = FamilyActions.createMe(firstName: "Ella", lastName: "Lind", gender: .female, birthYear: 2013, in: context)
