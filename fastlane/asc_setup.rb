@@ -14,9 +14,9 @@ class AscSetup
   AGE_RATING_FALSE = %w[
     gambling unrestrictedWebAccess lootBox advertising ageAssurance
     healthOrWellnessTopics messagingAndChat parentalControls userGeneratedContent
-    seventeenPlus
+    seventeenPlus datingAndRelationships sharedLocation socialMedia socialMediaAgeRestricted
   ].freeze
-  AGE_RATING_SKIP = %w[kidsAgeBand developerAgeRatingInfoUrl].freeze
+  AGE_RATING_SKIP = %w[kidsAgeBand developerAgeRatingInfoUrl gracRatingClassificationNumber].freeze
 
   attr_reader :failures
 
