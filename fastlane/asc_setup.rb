@@ -34,7 +34,7 @@ class AscSetup
       step("content rights") { content_rights }
       step("price") { free_price }
       step("age rating") { age_rating }
-      step("review contact") { review_details(review_contact) } if review_contact
+      step("review notes") { review_details(review_contact) }
       step("iPhone Duo screenshots") { duo_screenshots(duo_dir) } if duo_dir && Dir.exist?(duo_dir)
       step("app previews") { app_previews(previews_dir) } if previews_dir && Dir.exist?(previews_dir)
       step("header and search images") { creative_assets(creative_dir) } if creative_dir && Dir.exist?(creative_dir)
@@ -105,26 +105,34 @@ class AscSetup
     versions.find { |v| v.dig("attributes", "versionString") == @version } or raise "No App Store version #{@version}"
   end
 
+  # Sets the review notes, and the contact when given. Apple refuses to create
+  # the review detail without a contact, but an existing one can be updated
+  # with notes alone.
   def review_details(contact)
     version = app_store_version
-    attributes = {
-      contactFirstName: contact[:first_name],
-      contactLastName: contact[:last_name],
-      contactEmail: contact[:email],
-      contactPhone: contact[:phone],
-      demoAccountRequired: false,
-      notes: File.read(File.expand_path("review_notes.txt", __dir__)).strip
-    }
+    attributes = { notes: File.read(File.expand_path("review_notes.txt", __dir__)).strip }
+    if contact
+      attributes.merge!(contactFirstName: contact[:first_name], contactLastName: contact[:last_name],
+                        contactEmail: contact[:email], contactPhone: contact[:phone], demoAccountRequired: false)
+    end
     existing = request(Net::HTTP::Get, "appStoreVersions/#{version["id"]}/appStoreReviewDetail", allow_404: true)
     if existing && existing["data"]
+      # Apple wants the contact in every update, so keep the one already saved.
+      current = existing["data"]["attributes"] || {}
+      %w[contactFirstName contactLastName contactEmail contactPhone].each do |key|
+        attributes[key.to_sym] ||= current[key] if current[key]
+      end
       patch("appStoreReviewDetails/#{existing["data"]["id"]}", type: "appStoreReviewDetails", id: existing["data"]["id"], attributes: attributes)
-    else
+    elsif contact
       request(Net::HTTP::Post, "appStoreReviewDetails", body: { data: {
         type: "appStoreReviewDetails", attributes: attributes,
         relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: version["id"] } } }
       } })
+    else
+      puts "No review detail yet and no contact, skipping"
+      return
     end
-    puts "Review contact saved"
+    puts "Review notes#{contact ? " and contact" : ""} saved"
   end
 
   def attach_latest_build

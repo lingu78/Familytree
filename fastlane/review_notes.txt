@@ -1,3 +1,21 @@
-Släktträd is a family tree app for ages 10-17. No account or login is needed. All data is stored locally on the device with SwiftData; the app makes no network requests and has no ads, analytics or in-app purchases.
+PURPOSE AND AUDIENCE
+Släktträd ("Family Tree") helps children and teenagers aged 10-17 build their own family tree and learn about their relatives. Many young people do not know their grandparents' backgrounds or how cousins, aunts and uncles are related. The app makes it a fun project: the user adds relatives, writes down facts and memories, and gets interview questions to ask grandparents. Game elements (XP, levels, weekly quests, badges, streaks) motivate them to keep filling in the tree. It is useful for school projects about family history and for family gatherings.
 
-To try it: enter a first name on the welcome screen, then tap "Lägg till" / "Add" to add relatives. The app is localized in Swedish, Norwegian Bokmål and English and follows the device language.
+HOW TO USE THE APP (no login, no account, no sample files needed)
+1. Launch the app and tap "Get started" (Kom igång). Enter a first name, optionally last name, gender and birth year, then tap "Create my tree" (Skapa mitt träd).
+2. The Tree tab shows you in the center with empty, dashed slots for parents and grandparents. Tap an empty slot, or the "Add" (Lägg till) button, to add a relative. Choose the relation (parent, sibling, child, grandparent, aunt/uncle, cousin) and enter a name. XP is awarded.
+3. Tap a person in the tree to open their profile. Edit facts (birth year, birthplace, job, nickname, favorite food), add a photo from the photo library, and under "Memories" (Minnen) tap "Interview" (Intervjua) to pick a suggested question and save the answer.
+4. The Family tab (Släkten) lists all relatives grouped by generation. The Quests tab (Uppdrag) shows weekly quests to claim and badges. The Me tab (Jag) shows level and stats, and "Start over" (Börja om från början) erases all data.
+The app follows the device language: Swedish, Norwegian Bokmål or English.
+
+ACCOUNTS, USER-GENERATED CONTENT AND PURCHASES
+There is no account registration or login, so no account deletion flow is needed. Everything the user enters is stored only on the device (SwiftData) and is never uploaded, shared or shown to other users, so there is no public user-generated content to report or block. There are no In-App Purchases, subscriptions, ads or paid features. The app is free.
+
+EXTERNAL SERVICES
+None. The app makes no network requests and uses no third-party SDKs, analytics, authentication, payment, data or AI services. It uses only Apple frameworks (SwiftUI, SwiftData, PhotosUI for the system photo picker).
+
+REGIONAL DIFFERENCES
+None. The app works the same in all regions. Only the interface language changes with the device language.
+
+REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. The app does not operate in a regulated industry and contains no protected third-party material.
