@@ -27,7 +27,7 @@ class AscSetup
     @failures = []
   end
 
-  def run(review_contact: nil, build_only: false, duo_dir: nil)
+  def run(review_contact: nil, build_only: false, duo_dir: nil, previews_dir: nil, creative_dir: nil)
     @app = get("apps", "filter[bundleId]" => @bundle_id)["data"].first or raise "No app for #{@bundle_id}"
     puts "App #{@app["id"]} (#{@app.dig("attributes", "name")}), primary locale #{@app.dig("attributes", "primaryLocale")}"
     unless build_only
@@ -36,6 +36,8 @@ class AscSetup
       step("age rating") { age_rating }
       step("review contact") { review_details(review_contact) } if review_contact
       step("iPhone Duo screenshots") { duo_screenshots(duo_dir) } if duo_dir && Dir.exist?(duo_dir)
+      step("app previews") { app_previews(previews_dir) } if previews_dir && Dir.exist?(previews_dir)
+      step("header and search images") { creative_assets(creative_dir) } if creative_dir && Dir.exist?(creative_dir)
     end
     step("build") { attach_latest_build }
     raise "Failed: #{@failures.join(", ")}" unless @failures.empty?
@@ -159,6 +161,144 @@ class AscSetup
       end
       files.each { |file| upload_screenshot(set["id"], file) }
       puts "#{locale}: #{files.size} iPhone Duo screenshots"
+    end
+  end
+
+  PREVIEW_TYPES = { "iphone" => "IPHONE_67", "ipad" => "IPAD_PRO_3GEN_129" }.freeze
+
+  # One preview video per device class and language: <dir>/<locale>/<iphone|ipad>.mp4
+  def app_previews(dir)
+    version = app_store_version
+    get("appStoreVersions/#{version["id"]}/appStoreVersionLocalizations")["data"].each do |loc|
+      locale = loc.dig("attributes", "locale")
+      PREVIEW_TYPES.each do |kind, preview_type|
+        file = File.join(dir, locale, "#{kind}.mp4")
+        next unless File.exist?(file)
+        sets = get("appStoreVersionLocalizations/#{loc["id"]}/appPreviewSets")["data"]
+        set = sets.find { |x| x.dig("attributes", "previewType") == preview_type }
+        set ||= request(Net::HTTP::Post, "appPreviewSets", body: { data: {
+          type: "appPreviewSets", attributes: { previewType: preview_type },
+          relationships: { appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: loc["id"] } } }
+        } })["data"]
+        get("appPreviewSets/#{set["id"]}/appPreviews")["data"].each do |old|
+          request(Net::HTTP::Delete, "appPreviews/#{old["id"]}")
+        end
+        bytes = File.binread(file)
+        preview = request(Net::HTTP::Post, "appPreviews", body: { data: {
+          type: "appPreviews",
+          attributes: { fileName: File.basename(file), fileSize: bytes.bytesize, mimeType: "video/mp4", previewFrameTimeCode: "00:00:05:00" },
+          relationships: { appPreviewSet: { data: { type: "appPreviewSets", id: set["id"] } } }
+        } })["data"]
+        put_parts(preview, bytes, file)
+        patch("appPreviews/#{preview["id"]}", type: "appPreviews", id: preview["id"],
+              attributes: { uploaded: true, sourceFileChecksum: Digest::MD5.hexdigest(bytes) })
+        puts "#{locale}: #{kind} preview uploaded (#{bytes.bytesize / 1_000_000} MB)"
+      end
+    end
+  end
+
+  CREATIVE_PLACEMENTS = %w[PRODUCT_PAGE_HEADER_ASSET APP_STORE_SEARCH_RESULTS_ASSET].freeze
+
+  # A 5244x2950 PNG per language, placed as both product page header and search result image.
+  def creative_assets(dir)
+    library = get("apps/#{@app["id"]}/assetLibrary")["data"]
+    ref = begin
+      get("appAssetLibraryRefData")
+    rescue StandardError => e
+      puts "Could not read asset reference data: #{e.message}"
+      {}
+    end
+    version = app_store_version
+    get("appStoreVersions/#{version["id"]}/appStoreVersionLocalizations")["data"].each do |loc|
+      locale = loc.dig("attributes", "locale")
+      file = File.join(dir, locale, "header.png")
+      next unless File.exist?(file)
+      bytes = File.binread(file)
+      image = request(Net::HTTP::Post, "appAssetLibraryImages", body: { data: {
+        type: "appAssetLibraryImages",
+        attributes: { fileName: "header-#{locale}.png", fileSize: bytes.bytesize, category: "CREATIVE_ASSETS",
+                      referenceName: "Header #{locale} #{Digest::MD5.hexdigest(bytes)[0, 8]}" },
+        relationships: { assetLibrary: { data: { type: "appAssetLibraries", id: library["id"] } } }
+      } })["data"]
+      put_parts(image, bytes, file)
+      patch("appAssetLibraryImages/#{image["id"]}", type: "appAssetLibraryImages", id: image["id"], attributes: { uploaded: true })
+      wait_for_image(image["id"])
+
+      existing = begin
+        get("appStoreVersionLocalizations/#{loc["id"]}/placements")["data"]
+      rescue StandardError
+        []
+      end
+      existing.select { |pl| CREATIVE_PLACEMENTS.include?(pl.dig("attributes", "placementType")) }.each do |pl|
+        request(Net::HTTP::Delete, "appAssetLibraryPlacements/#{pl["id"]}")
+      end
+      CREATIVE_PLACEMENTS.each do |placement_type|
+        place(image["id"], loc["id"], placement_type, ref)
+        puts "#{locale}: #{placement_type} placed"
+      end
+    end
+  end
+
+  def wait_for_image(id)
+    30.times do
+      state = get("appAssetLibraryImages/#{id}").dig("data", "attributes", "state")
+      return if %w[COMPLETE APPROVED READY_FOR_USE].include?(state) || !%w[AWAITING_UPLOAD UPLOAD_COMPLETE PROCESSING].include?(state)
+      sleep 5
+    end
+  end
+
+  # Tries without a placement group first, then each group the reference data lists for the type.
+  def place(image_id, localization_id, placement_type, ref)
+    groups = [nil] + groups_for(ref, placement_type)
+    last_error = nil
+    groups.uniq.each do |group|
+      attributes = { placementType: placement_type }
+      attributes[:placementGroup] = group if group
+      begin
+        request(Net::HTTP::Post, "appAssetLibraryPlacements", body: { data: {
+          type: "appAssetLibraryPlacements", attributes: attributes,
+          relationships: {
+            image: { data: { type: "appAssetLibraryImages", id: image_id } },
+            appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: localization_id } }
+          }
+        } })
+        return
+      rescue StandardError => e
+        last_error = e
+      end
+    end
+    puts "Reference data: #{JSON.generate(ref)[0, 4000]}"
+    raise last_error
+  end
+
+  def groups_for(ref, placement_type)
+    found = []
+    walk = lambda do |node|
+      case node
+      when Hash
+        text = JSON.generate(node)
+        if text.include?(placement_type)
+          %w[placementGroup group name id].each do |k|
+            v = node[k] || node.dig("attributes", k)
+            found << v if v.is_a?(String) && v =~ /\A[A-Z0-9_]+\z/ && v != placement_type
+          end
+        end
+        node.each_value { |v| walk.call(v) }
+      when Array then node.each { |v| walk.call(v) }
+      end
+    end
+    walk.call(ref)
+    found
+  end
+
+  def put_parts(resource, bytes, file)
+    resource.dig("attributes", "uploadOperations").each do |op|
+      uri = URI(op["url"])
+      req = Net::HTTPGenericRequest.new(op["method"], true, true, uri.request_uri)
+      (op["requestHeaders"] || []).each { |h| req[h["name"]] = h["value"] }
+      req.body = bytes.byteslice(op["offset"], op["length"])
+      res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+      raise "Upload of #{file} -> #{res.code}" unless res.code.start_with?("2")
     end
   end
 

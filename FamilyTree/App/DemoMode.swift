@@ -25,6 +25,28 @@ enum DemoMode {
         isActive ? UserDefaults.standard.string(forKey: "demoPerson") : nil
     }
 
+    /// Plays a short automatic tour through the app, for App Store preview videos.
+    static var tour: Bool {
+        isActive && UserDefaults.standard.bool(forKey: "demoTour")
+    }
+
+    /// Steps of the preview tour: what to show and for how many seconds.
+    static func runTour(setTab: @escaping (AppTab) -> Void) async {
+        let steps: [(Double, () -> Void)] = [
+            (3.0, {}),
+            (4.5, { NotificationCenter.default.post(name: .demoOpenPerson, object: nil) }),
+            (1.5, { NotificationCenter.default.post(name: .demoClosePerson, object: nil) }),
+            (3.0, { setTab(.family) }),
+            (3.5, { setTab(.quests) }),
+            (3.0, { setTab(.me) }),
+            (3.0, { setTab(.tree) }),
+        ]
+        for (seconds, action) in steps {
+            await MainActor.run { action() }
+            try? await Task.sleep(for: .seconds(seconds))
+        }
+    }
+
     static var demoDefaults: UserDefaults {
         let defaults = UserDefaults(suiteName: "se.linusdolk.familytree.demo")!
         let formatter = DateFormatter()
@@ -149,4 +171,9 @@ enum DemoMode {
         }
         return people.first { $0.firstName == first }
     }
+}
+
+extension Notification.Name {
+    static let demoOpenPerson = Notification.Name("demoOpenPerson")
+    static let demoClosePerson = Notification.Name("demoClosePerson")
 }

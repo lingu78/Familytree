@@ -140,7 +140,10 @@ platform :ios do
       }
     end
     AscSetup.new(token: Spaceship::ConnectAPI.token.text, bundle_id: ENV.fetch("APP_BUNDLE_ID"),
-                 version: project_marketing_version).run(review_contact: contact, duo_dir: File.join(root, "fastlane/screenshots_duo"))
+                 version: project_marketing_version).run(review_contact: contact,
+                                                     duo_dir: File.join(root, "fastlane/screenshots_duo"),
+                                                     previews_dir: File.join(root, "fastlane/previews"),
+                                                     creative_dir: File.join(root, "fastlane/creative"))
   end
 end
 
