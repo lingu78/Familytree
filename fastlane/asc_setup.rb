@@ -110,7 +110,8 @@ class AscSetup
       contactLastName: contact[:last_name],
       contactEmail: contact[:email],
       contactPhone: contact[:phone],
-      demoAccountRequired: false
+      demoAccountRequired: false,
+      notes: File.read(File.expand_path("review_notes.txt", __dir__)).strip
     }
     existing = request(Net::HTTP::Get, "appStoreVersions/#{version["id"]}/appStoreReviewDetail", allow_404: true)
     if existing && existing["data"]

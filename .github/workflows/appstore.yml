@@ -18,6 +18,7 @@ on:
       - 'FamilyTree/App/DemoMode.swift'
       - 'fastlane/metadata/**'
       - 'fastlane/asc_setup.rb'
+      - 'fastlane/review_notes.txt'
       - '.github/workflows/appstore.yml'
   pull_request:
     paths:
@@ -25,6 +26,7 @@ on:
       - 'FamilyTree/App/DemoMode.swift'
       - 'fastlane/metadata/**'
       - 'fastlane/asc_setup.rb'
+      - 'fastlane/review_notes.txt'
       - '.github/workflows/appstore.yml'
 
 concurrency:
