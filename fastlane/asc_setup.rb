@@ -230,7 +230,7 @@ class AscSetup
       image = request(Net::HTTP::Post, "appAssetLibraryImages", body: { data: {
         type: "appAssetLibraryImages",
         attributes: { fileName: "header-#{locale}.png", fileSize: bytes.bytesize, category: "CREATIVE_ASSETS",
-                      referenceName: "Header #{locale} #{Digest::MD5.hexdigest(bytes)[0, 8]}" },
+                      referenceName: "Header #{locale} #{@version} #{Time.now.utc.strftime("%Y%m%d%H%M")}" },
         relationships: { assetLibrary: { data: { type: "appAssetLibraries", id: library["id"] } } }
       } })["data"]
       put_parts(image, bytes, file)
