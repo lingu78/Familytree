@@ -1,1 +1,1 @@
-Clearer description of how to get started, and a fix so that "Start over" always erases the whole tree.
+Your family tree is easier to read: families stay together, each row shows which generation it is, and a new button shows the whole tree at once. You can also add a relative straight from a person's page without scrolling.

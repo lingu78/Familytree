@@ -1,1 +1,1 @@
-Tydeligere beskrivelse av hvordan du kommer i gang, og en retting slik at «Begynn helt på nytt» alltid sletter hele treet.
+Slektstreet er lettere å få oversikt over: familier holdes samlet, hver rad viser hvilken generasjon den er, og en ny knapp viser hele treet på én gang. Du kan også legge til en slektning rett fra en persons side uten å scrolle.

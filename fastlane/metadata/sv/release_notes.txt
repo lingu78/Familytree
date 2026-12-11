@@ -1,1 +1,1 @@
-Tydligare beskrivning av hur du kommer igång, och en rättning så att "Börja om från början" alltid raderar hela trädet.
+Släktträdet är lättare att överblicka: familjer hålls ihop, varje rad visar vilken generation den är, och en ny knapp visar hela trädet på en gång. Du kan också lägga till en släkting direkt från en persons sida utan att scrolla.
