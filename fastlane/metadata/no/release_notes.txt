@@ -1,0 +1,1 @@
+Tydeligere beskrivelse av hvordan du kommer i gang, og en retting slik at «Begynn helt på nytt» alltid sletter hele treet.

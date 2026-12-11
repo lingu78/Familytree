@@ -40,6 +40,7 @@ class AscSetup
       step("header and search images") { creative_assets(creative_dir) } if creative_dir && Dir.exist?(creative_dir)
     end
     step("build") { attach_latest_build }
+    step("submit for review") { submit_for_review } if !build_only && submit_requested?
     raise "Failed: #{@failures.join(", ")}" unless @failures.empty?
   end
 
@@ -330,6 +331,54 @@ class AscSetup
     end
     patch("appScreenshots/#{shot["id"]}", type: "appScreenshots", id: shot["id"],
           attributes: { uploaded: true, sourceFileChecksum: Digest::MD5.hexdigest(bytes) })
+  end
+
+  # Submitting is opt-in: fastlane/submit.txt must name the version.
+  def submit_requested?
+    file = File.expand_path("submit.txt", __dir__)
+    File.exist?(file) && File.read(file).strip == @version
+  end
+
+  def submit_for_review
+    version = app_store_version
+    state = version.dig("attributes", "appStoreState") || version.dig("attributes", "appVersionState")
+    if %w[WAITING_FOR_REVIEW IN_REVIEW PENDING_DEVELOPER_RELEASE READY_FOR_SALE READY_FOR_DISTRIBUTION PROCESSING_FOR_DISTRIBUTION ACCEPTED].include?(state)
+      puts "Version #{@version} is #{state}, nothing to submit"
+      return
+    end
+    wait_for_build_on(version)
+    patch("appStoreVersions/#{version["id"]}", type: "appStoreVersions", id: version["id"],
+          attributes: { releaseType: "AFTER_APPROVAL" })
+    open_states = %w[READY_FOR_REVIEW UNRESOLVED_ISSUES]
+    submission = get("reviewSubmissions", "filter[app]" => @app["id"], "filter[platform]" => "IOS",
+                                          "filter[state]" => open_states.join(","))["data"].first
+    submission ||= request(Net::HTTP::Post, "reviewSubmissions", body: { data: {
+      type: "reviewSubmissions", attributes: { platform: "IOS" },
+      relationships: { app: { data: { type: "apps", id: @app["id"] } } }
+    } })["data"]
+    items = get("reviewSubmissions/#{submission["id"]}/items")["data"]
+    if items.empty?
+      request(Net::HTTP::Post, "reviewSubmissionItems", body: { data: {
+        type: "reviewSubmissionItems",
+        relationships: {
+          reviewSubmission: { data: { type: "reviewSubmissions", id: submission["id"] } },
+          appStoreVersion: { data: { type: "appStoreVersions", id: version["id"] } }
+        }
+      } })
+    end
+    patch("reviewSubmissions/#{submission["id"]}", type: "reviewSubmissions", id: submission["id"], attributes: { submitted: true })
+    puts "Submitted #{@version} for review, released automatically after approval"
+  end
+
+  # The TestFlight workflow may still be processing the build.
+  def wait_for_build_on(version)
+    40.times do
+      build = request(Net::HTTP::Get, "appStoreVersions/#{version["id"]}/build", allow_404: true)
+      return if build && build["data"]
+      attach_latest_build
+      sleep 60
+    end
+    raise "No #{@version} build attached after 40 minutes"
   end
 
   def get(path, params = {})

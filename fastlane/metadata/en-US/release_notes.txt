@@ -1,0 +1,1 @@
+Clearer description of how to get started, and a fix so that "Start over" always erases the whole tree.
