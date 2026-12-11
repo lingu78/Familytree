@@ -1105,6 +1105,29 @@
         }
       }
     },
+    "Föräldrar": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Föräldrar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foreldre"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parents"
+          }
+        }
+      }
+    },
     "Föräldrar och deras syskon": {
       "extractionState": "manual",
       "localizations": {
@@ -1193,6 +1216,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Great-grandparent"
+          }
+        }
+      }
+    },
+    "Gammelföräldrar": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gammelföräldrar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldeforeldre"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Great-grandparents"
           }
         }
       }
@@ -2274,6 +2320,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grandparent"
+          }
+        }
+      }
+    },
+    "Mor- och farföräldrar": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mor- och farföräldrar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besteforeldre"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grandparents"
           }
         }
       }
@@ -4095,6 +4164,29 @@
         }
       }
     },
+    "Visa hela trädet": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa hela trädet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis hele treet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the whole tree"
+          }
+        }
+      }
+    },
     "Visa mig": {
       "extractionState": "manual",
       "localizations": {
@@ -4436,6 +4528,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "badges"
+          }
+        }
+      }
+    },
+    "row.children": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barn"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children"
+          }
+        }
+      }
+    },
+    "row.grandchildren": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnbarn"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnebarn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grandchildren"
           }
         }
       }

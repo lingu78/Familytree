@@ -122,6 +122,12 @@ T = {
     "Zooma in": ("Zoom inn", "Zoom in"),
     "Zooma ut": ("Zoom ut", "Zoom out"),
     "Visa mig": ("Vis meg", "Show me"),
+    "Visa hela trädet": ("Vis hele treet", "Show the whole tree"),
+    "Gammelföräldrar": ("Oldeforeldre", "Great-grandparents"),
+    "Mor- och farföräldrar": ("Besteforeldre", "Grandparents"),
+    "Föräldrar": ("Foreldre", "Parents"),
+    "row.children": ("Barn", "Children", "Barn"),
+    "row.grandchildren": ("Barnebarn", "Grandchildren", "Barnbarn"),
     "Nivå %lld, %lld XP": ("Nivå %lld, %lld XP", "Level %lld, %lld XP"),
     # Person
     "Tillbaka": ("Tilbake", "Back"),
@@ -275,7 +281,7 @@ def main():
 
     # Report literals in code that have no translation (interpolations are skipped).
     missing = sorted(k for k in swift_keys(repo / "FamilyTree") if "\\(" not in k and k not in T and k.strip())
-    ignored = {"plus", "minus", "scope"}
+    ignored = {"plus", "minus", "scope", "arrow.up.left.and.arrow.down.right"}
     missing = [k for k in missing if k not in ignored]
     if missing:
         print("Missing translations:", *missing, sep="\n  ")

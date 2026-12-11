@@ -25,6 +25,7 @@ struct TreeScreen: View {
                         .padding(.top, 14)
                     TreeCanvas(
                         graph: graph,
+                        layout: TreeLayout(graph: graph),
                         onOpen: { path.append($0) },
                         onFill: { filling = $0 }
                     )

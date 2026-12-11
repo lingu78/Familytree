@@ -278,6 +278,15 @@ struct PersonDetailView: View {
     private func family(graph: FamilyGraph) -> some View {
         let relatives = (person.parents + person.siblings + person.children).filter { !$0.isPlaceholder }
         return VStack(spacing: 10) {
+            Button { addRelative = true } label: {
+                Label("Lägg till släkting till \(person.firstName)", systemImage: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.coralText)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Color(red: 1, green: 0.957, blue: 0.941), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.coral, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            }
+            .buttonStyle(.plain)
             ForEach(relatives) { relative in
                 NavigationLink(value: relative) {
                     HStack(spacing: 12) {
@@ -294,15 +303,6 @@ struct PersonDetailView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button { addRelative = true } label: {
-                Label("Lägg till släkting till \(person.firstName)", systemImage: "plus")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.coralText)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Color(red: 1, green: 0.957, blue: 0.941), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.coral, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-            }
-            .buttonStyle(.plain)
         }
     }
 
@@ -310,6 +310,14 @@ struct PersonDetailView: View {
         HStack(spacing: 10) {
             Button("Lägg till ett minne") { memoryDraft = MemoryDraft(question: "") }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.coral, foreground: Theme.ink))
+            Button { addRelative = true } label: {
+                Image(systemName: "person.badge.plus")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 54, height: 54)
+                    .glassCircle()
+            }
+            .accessibilityLabel(Text("Lägg till släkting till \(person.firstName)"))
             PhotosPicker(selection: $photoItem, matching: .images) {
                 Image(systemName: "camera")
                     .font(.system(size: 20, weight: .semibold))
